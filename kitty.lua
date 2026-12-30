@@ -41,31 +41,41 @@ local CONFIG = {
 	KEY_FILE = "kitty/key.txt",
 	-- Shown in the key prompt so buyers know where to get a key.
 	DISCORD_URL = "https://discord.gg/YOUR_KITTY_INVITE",
+	-- Public URL of this loader (kitty.lua). After a launch the loader queues this same loadstring
+	-- with the executor's queue_on_teleport so joining a Rivals sub-place (FFA, 1v1, ...) starts
+	-- the script again by itself, with the saved key, no re-injection needed.
+	LOADER_URL = "https://raw.githubusercontent.com/vloxsins/kitty-loader/main/kitty.lua",
+	-- Show the latest announcement card (with the owner's live Discord avatar) when the script starts.
+	NEWS = true,
+	NEWS_FILE = "kitty/seen_news.txt",
 }
 
 -- Replaced with the base64 PNG of the Kitty key-prompt logo at build time.
 local KEY_LOGO_B64 = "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"
 
+-- `places` = root place ids; `universes` = universe ids (game.GameId). Rivals queues you into
+-- sub-places (FFA, 1v1, ...) that have different PlaceIds but share the universe, so matching
+-- on GameId too is what makes the loader detect the game after "Play" teleports you.
 local GAMES = {
-	{ key = "Rivals",                   file = "Rivals.lua",                   places = { 17625359962 } },
-	{ key = "Arsenal",                  file = "Arsenal.lua",                  places = { 286090429 } },
-	{ key = "Anime Battle Awakening",   file = "ABA.lua",                      places = { 1458767429, 5411459567 } },
-	{ key = "Attack on Titan Revolution", file = "Attack on Titan Revolution.lua", places = { 13379208636, 112374853034490 } },
-	{ key = "Blade Ball",               file = "Blade Ball.lua",               places = { 13772394625 } },
-	{ key = "Bloodlines",               file = "Bloodlines.lua",               places = { 5571328985 } },
-	{ key = "Blox Fruits",              file = "Blox Fruits.lua",              places = { 2753915549, 4442272183, 7449423635 } },
-	{ key = "Chop A Forest",            file = "Chop A Forest.lua",            places = { 103363457515322, 77239332768345 } },
-	{ key = "Grand Piece Online",       file = "Grand Piece Online.lua",       places = { 1730877806, 116480749200627 } },
-	{ key = "King Legacy",              file = "King Legacy.lua",              places = { 4520749081, 15759515082 } },
-	{ key = "Murder Mystery 2",         file = "Murder Mystery 2.lua",         places = { 142823291 } },
-	{ key = "Ride A Pet",               file = "Ride A Pet.lua",               places = { 124216119978534 } },
-	{ key = "Sheriff VS Murderer",      file = "Sheriff VS Murderer.lua",      places = { 135856908115931 } },
-	{ key = "Shindo Life",              file = "Shindo Life.lua",              places = { 4616652839 } },
-	{ key = "Shinobi Origins",          file = "Shinobi Origins.lua",          places = { 134359460940511 } },
-	{ key = "STAND OUT",                file = "STAND OUT.lua",                places = { 128828638194450 } },
-	{ key = "Steal An Egg",             file = "Steal An Egg.lua",             places = { 107778070777162 } },
-	{ key = "Teamfight Tactics",        file = "Teamfight Tactics.lua",        places = { 123429916758048 } },
-	{ key = "Vox Seas",                 file = "Vox Seas.lua",                 places = { 104067066727140 } },
+	{ key = "Rivals",                   file = "Rivals.lua",                   places = { 17625359962 }, universes = { 6035872082 } },
+	{ key = "Arsenal",                  file = "Arsenal.lua",                  places = { 286090429 }, universes = { 111958650 } },
+	{ key = "Anime Battle Awakening",   file = "ABA.lua",                      places = { 1458767429, 5411459567 }, universes = { 578392296 } },
+	{ key = "Attack on Titan Revolution", file = "Attack on Titan Revolution.lua", places = { 13379208636, 112374853034490 }, universes = { 4658598196 } },
+	{ key = "Blade Ball",               file = "Blade Ball.lua",               places = { 13772394625 }, universes = { 4777817887 } },
+	{ key = "Bloodlines",               file = "Bloodlines.lua",               places = { 5571328985 }, universes = { 1946714362 } },
+	{ key = "Blox Fruits",              file = "Blox Fruits.lua",              places = { 2753915549, 4442272183, 7449423635 }, universes = { 994732206 } },
+	{ key = "Chop A Forest",            file = "Chop A Forest.lua",            places = { 103363457515322, 77239332768345 }, universes = { 10767386157 } },
+	{ key = "Grand Piece Online",       file = "Grand Piece Online.lua",       places = { 1730877806, 116480749200627 }, universes = { 648454481 } },
+	{ key = "King Legacy",              file = "King Legacy.lua",              places = { 4520749081, 15759515082 }, universes = { 1451439645 } },
+	{ key = "Murder Mystery 2",         file = "Murder Mystery 2.lua",         places = { 142823291 }, universes = { 66654135 } },
+	{ key = "Ride A Pet",               file = "Ride A Pet.lua",               places = { 124216119978534 }, universes = { 10035204815 } },
+	{ key = "Sheriff VS Murderer",      file = "Sheriff VS Murderer.lua",      places = { 135856908115931 }, universes = { 7219654364 } },
+	{ key = "Shindo Life",              file = "Shindo Life.lua",              places = { 4616652839 }, universes = { 1511883870 } },
+	{ key = "Shinobi Origins",          file = "Shinobi Origins.lua",          places = { 134359460940511 }, universes = { 10773435967 } },
+	{ key = "STAND OUT",                file = "STAND OUT.lua",                places = { 128828638194450 }, universes = { 8172250815 } },
+	{ key = "Steal An Egg",             file = "Steal An Egg.lua",             places = { 107778070777162 }, universes = { 10563114921 } },
+	{ key = "Teamfight Tactics",        file = "Teamfight Tactics.lua",        places = { 123429916758048 }, universes = { 8855122904 } },
+	{ key = "Vox Seas",                 file = "Vox Seas.lua",                 places = { 104067066727140 }, universes = { 7174773198 } },
 }
 
 local chunkArg = ...
@@ -121,6 +131,27 @@ local function detectByPlace()
 		end
 	end
 	return nil
+end
+
+local function detectByUniverse()
+	local ok, universeId = pcall(function()
+		return game.GameId
+	end)
+	if not ok or universeId == nil then
+		return nil
+	end
+	for _, gameDef in ipairs(GAMES) do
+		for _, id in ipairs(gameDef.universes or {}) do
+			if id == universeId then
+				return gameDef
+			end
+		end
+	end
+	return nil
+end
+
+local function detectGame()
+	return detectByPlace() or detectByUniverse()
 end
 
 local function urlEncode(value)
@@ -910,6 +941,250 @@ local function getSource(gameDef, license)
 end
 
 -- ---------------------------------------------------------------------------
+-- Auto re-run after teleports + latest announcement card
+-- ---------------------------------------------------------------------------
+local function spawnTask(fn)
+	if type(task) == "table" and type(task.spawn) == "function" then
+		task.spawn(fn)
+	else
+		pcall(fn)
+	end
+end
+
+local function queueAutoRerun()
+	local url = trim(CONFIG.LOADER_URL)
+	if url == "" or string.find(url, "__KITTY", 1, true) then
+		return false
+	end
+	local queueFn = nil
+	if type(queue_on_teleport) == "function" then
+		queueFn = queue_on_teleport
+	elseif type(queueonteleport) == "function" then
+		queueFn = queueonteleport
+	elseif type(syn) == "table" and type(syn.queue_on_teleport) == "function" then
+		queueFn = function(code)
+			syn.queue_on_teleport(code)
+		end
+	end
+	if not queueFn then
+		return false
+	end
+	local code = ("loadstring(game:HttpGet(%q))()"):format(url)
+	return pcall(queueFn, code) == true
+end
+
+local function readSeenNews()
+	if type(isfile) ~= "function" or type(readfile) ~= "function" then
+		return ""
+	end
+	local ok, exists = pcall(isfile, CONFIG.NEWS_FILE)
+	if not ok or not exists then
+		return ""
+	end
+	local ok2, body = pcall(readfile, CONFIG.NEWS_FILE)
+	return ok2 and type(body) == "string" and trim(body) or ""
+end
+
+local function markSeenNews(id)
+	if type(writefile) ~= "function" then
+		return
+	end
+	pcall(writefile, CONFIG.NEWS_FILE, tostring(id or ""))
+end
+
+local function rgb(r, g, b)
+	return Color3.fromRGB(tonumber(r) or 0, tonumber(g) or 0, tonumber(b) or 0)
+end
+
+local function renderNewsCard(news)
+	local latest = news and news.latest
+	if type(latest) ~= "table" or type(latest.title) ~= "string" or latest.title == "" then
+		return false
+	end
+	if type(Instance) ~= "table" and type(Instance) ~= "userdata" then
+		return false
+	end
+	local parent = nil
+	for _, name in ipairs({ "CoreGui", "PlayerGui" }) do
+		local ok, svc = pcall(function()
+			return game:GetService(name)
+		end)
+		if ok and svc ~= nil then
+			parent = svc
+			break
+		end
+	end
+	local ok = pcall(function()
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "KittySploitNews"
+		gui.IgnoreGuiInset = true
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 999
+		gui.Parent = parent or game:GetService("CoreGui")
+
+		local card = Instance.new("Frame")
+		card.Name = "Card"
+		card.AnchorPoint = Vector2.new(1, 0)
+		card.Position = UDim2.new(1, -18, 0, 18)
+		card.Size = UDim2.new(0, 404, 0, 138)
+		card.BackgroundColor3 = rgb(17, 12, 22)
+		card.BackgroundTransparency = 0.03
+		card.BorderSizePixel = 0
+		card.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 14)
+		corner.Parent = card
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = rgb(236, 72, 153)
+		stroke.Thickness = 1.4
+		stroke.Transparency = 0.15
+		stroke.Parent = card
+
+		local accent = Instance.new("Frame")
+		accent.Size = UDim2.new(1, 0, 0, 3)
+		accent.BackgroundColor3 = rgb(255, 255, 255)
+		accent.BorderSizePixel = 0
+		accent.Parent = card
+		local grad = Instance.new("UIGradient")
+		grad.Color = ColorSequence.new(rgb(236, 72, 153), rgb(168, 85, 247))
+		grad.Parent = accent
+
+		-- Owner avatar: 16x16 colour grid fetched by the server from the live Discord profile.
+		local owner = type(news.owner) == "table" and news.owner or {}
+		local grid = type(owner.grid) == "table" and owner.grid or nil
+		local avatar = Instance.new("Frame")
+		avatar.Name = "Avatar"
+		avatar.Position = UDim2.new(0, 16, 0, 20)
+		avatar.Size = UDim2.new(0, 56, 0, 56)
+		avatar.BackgroundColor3 = rgb(24, 16, 28)
+		avatar.BorderSizePixel = 0
+		avatar.Parent = card
+		local avatarCorner = Instance.new("UICorner")
+		avatarCorner.CornerRadius = UDim.new(0, 10)
+		avatarCorner.Parent = avatar
+		local avatarStroke = Instance.new("UIStroke")
+		avatarStroke.Color = rgb(236, 72, 153)
+		avatarStroke.Thickness = 1.2
+		avatarStroke.Parent = avatar
+		if grid then
+			local rows = #grid
+			local cols = type(grid[1]) == "table" and #grid[1] or 0
+			if rows > 0 and cols > 0 then
+				local cell = 56 / math.max(rows, cols)
+				for ry = 1, rows do
+					for cx = 1, cols do
+						local pixel = grid[ry] and grid[ry][cx]
+						local dot = Instance.new("Frame")
+						dot.BorderSizePixel = 0
+						dot.Size = UDim2.new(0, cell + 0.5, 0, cell + 0.5)
+						dot.Position = UDim2.new(0, (cx - 1) * cell, 0, (ry - 1) * cell)
+						dot.BackgroundColor3 = rgb(pixel and pixel[1], pixel and pixel[2], pixel and pixel[3])
+						dot.Parent = avatar
+					end
+				end
+			end
+		else
+			local initial = Instance.new("TextLabel")
+			initial.Size = UDim2.new(1, 0, 1, 0)
+			initial.BackgroundTransparency = 1
+			initial.Text = string.upper(string.sub(tostring(owner.displayName or "K"), 1, 1))
+			initial.TextColor3 = rgb(249, 168, 212)
+			initial.Font = Enum.Font.GothamBold
+			initial.TextSize = 26
+			initial.Parent = avatar
+		end
+
+		local header = Instance.new("TextLabel")
+		header.Position = UDim2.new(0, 84, 0, 16)
+		header.Size = UDim2.new(1, -98, 0, 16)
+		header.BackgroundTransparency = 1
+		header.Font = Enum.Font.GothamBold
+		header.TextSize = 11
+		header.TextXAlignment = Enum.TextXAlignment.Left
+		header.TextColor3 = rgb(244, 114, 182)
+		header.Text = "KITTY SPLOIT  •  LATEST ANNOUNCEMENT"
+		header.Parent = card
+
+		local title = Instance.new("TextLabel")
+		title.Position = UDim2.new(0, 84, 0, 34)
+		title.Size = UDim2.new(1, -98, 0, 22)
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.GothamBold
+		title.TextSize = 17
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.TextColor3 = rgb(250, 246, 252)
+		title.TextTruncate = Enum.TextTruncate.AtEnd
+		title.Text = tostring(latest.title)
+		title.Parent = card
+
+		local body = Instance.new("TextLabel")
+		body.Position = UDim2.new(0, 84, 0, 59)
+		body.Size = UDim2.new(1, -100, 0, 66)
+		body.BackgroundTransparency = 1
+		body.Font = Enum.Font.Gotham
+		body.TextSize = 13
+		body.TextWrapped = true
+		body.TextXAlignment = Enum.TextXAlignment.Left
+		body.TextYAlignment = Enum.TextYAlignment.Top
+		body.TextColor3 = rgb(201, 195, 208)
+		body.TextTruncate = Enum.TextTruncate.AtEnd
+		body.Text = tostring(latest.body or "")
+		body.Parent = card
+
+		local byLine = Instance.new("TextLabel")
+		byLine.Position = UDim2.new(0, 16, 0, 108)
+		byLine.Size = UDim2.new(1, -32, 0, 16)
+		byLine.BackgroundTransparency = 1
+		byLine.Font = Enum.Font.Gotham
+		byLine.TextSize = 11
+		byLine.TextXAlignment = Enum.TextXAlignment.Left
+		byLine.TextColor3 = rgb(140, 134, 150)
+		byLine.Text = (latest.tag and latest.tag ~= "" and (tostring(latest.tag) .. "  ·  ") or "")
+			.. "Posted by "
+			.. tostring(owner.displayName or "Kitty")
+		byLine.Parent = card
+
+		local function dismiss()
+			pcall(function()
+				gui:Destroy()
+			end)
+		end
+		if type(task) == "table" and type(task.delay) == "function" then
+			task.delay(14, dismiss)
+		end
+	end)
+	return ok
+end
+
+local function showNews()
+	if not CONFIG.NEWS then
+		return false
+	end
+	local base = authConfigured()
+	if not base then
+		return false
+	end
+	local body = rawGet(base .. "/v1/news")
+	if type(body) ~= "string" or not string.match(body, "^%s*{") then
+		return false
+	end
+	local news = jsonDecode(body)
+	if type(news) ~= "table" or news.ok ~= true or type(news.latest) ~= "table" then
+		return false
+	end
+	local seen = readSeenNews()
+	local latestId = tostring(news.latest.id or news.latest.createdAt or news.latest.title or "")
+	if latestId == "" or seen == latestId then
+		return false
+	end
+	if renderNewsCard(news) then
+		markSeenNews(latestId)
+		return true
+	end
+	return false
+end
+
+-- ---------------------------------------------------------------------------
 -- Entry point
 -- ---------------------------------------------------------------------------
 local function run(selector)
@@ -920,11 +1195,13 @@ local function run(selector)
 			error(("[Kitty] Unknown game '%s'. Available: %s"):format(tostring(selector), listGames()), 0)
 		end
 	else
-		gameDef = detectByPlace()
+		gameDef = detectGame()
 		if not gameDef then
 			error(
 				"[Kitty] This place ("
 					.. tostring(game.PlaceId)
+					.. ", universe "
+					.. tostring(game.GameId)
 					.. ") is not mapped. Call getgenv().KittyLaunch(\"Rivals\") or set getgenv().KittyGame before loading. Available: "
 					.. listGames(),
 				0
@@ -968,7 +1245,9 @@ local function run(selector)
 		env.KittyActiveGame = gameDef.key
 		env.KittyLaunch = run
 		env.KittySourceVia = via
+		env.KittyQueuedTeleport = queueAutoRerun()
 	end
+	spawnTask(showNews)
 	return chunk()
 end
 
@@ -980,7 +1259,7 @@ if startupEnv then
 	end
 end
 
-local auto = detectByPlace()
+local auto = detectGame()
 if auto then
 	return run(auto.key)
 end
