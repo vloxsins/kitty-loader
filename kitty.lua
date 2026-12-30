@@ -580,6 +580,21 @@ local function promptForKey(gameDef, initialStatus, prefill)
 		DisplayOrder = 999999,
 	}, parent)
 
+	-- Frosted backdrop: dim + blur the game behind the card, then clear it when the prompt closes.
+	create("Frame", {
+		Name = "Backdrop",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+	}, gui)
+	local blur = nil
+	pcall(function()
+		blur = Instance.new("BlurEffect")
+		blur.Size = 28
+		blur.Parent = game:GetService("Lighting")
+	end)
+
 	local frame = create("Frame", {
 		Name = "Card",
 		Size = UDim2.new(0, 380, 0, 330),
@@ -588,6 +603,14 @@ local function promptForKey(gameDef, initialStatus, prefill)
 		BorderSizePixel = 0,
 	}, gui)
 	create("UICorner", { CornerRadius = UDim.new(0, 18) }, frame)
+	create("UIGradient", {
+		Rotation = 135,
+		Color = ColorSequence.new(
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 18, 28)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 10, 12)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 18, 32))
+		),
+	}, frame)
 	create("UIStroke", {
 		Color = Color3.fromRGB(236, 72, 153),
 		Thickness = 1.5,
@@ -610,7 +633,7 @@ local function promptForKey(gameDef, initialStatus, prefill)
 		Size = UDim2.new(1, 0, 0, 34),
 		Position = UDim2.new(0, 0, 0, 96),
 		BackgroundTransparency = 1,
-		Text = "KITTY",
+		Text = "KITTY SPLOIT",
 		Font = Enum.Font.GothamBlack,
 		TextSize = 26,
 		TextColor3 = Color3.fromRGB(246, 246, 250),
@@ -744,6 +767,11 @@ local function promptForKey(gameDef, initialStatus, prefill)
 	pcall(function()
 		gui:Destroy()
 	end)
+	if blur ~= nil then
+		pcall(function()
+			blur:Destroy()
+		end)
+	end
 	if not accepted then
 		error("[Kitty] Key verification was cancelled.", 0)
 	end
