@@ -147,10 +147,12 @@ end
 -- HTTP + JSON helpers
 -- ---------------------------------------------------------------------------
 local function httpService()
+	-- HttpService is a Roblox service (userdata), not a Lua table. Gate on presence only;
+	-- a `type(svc) == "table"` check here would silently reject every real executor.
 	local ok, svc = pcall(function()
 		return game:GetService("HttpService")
 	end)
-	if ok and type(svc) == "table" then
+	if ok and svc ~= nil then
 		return svc
 	end
 	return nil
