@@ -40,7 +40,7 @@ local CONFIG = {
 	SAVE_KEY = true,
 	KEY_FILE = "kitty/key.txt",
 	-- Shown in the key prompt so buyers know where to get a key.
-	DISCORD_URL = "https://discord.gg/YOUR_KITTY_INVITE",
+	DISCORD_URL = "https://discord.gg/NgNkHWDy7r",
 	-- Public URL of this loader (kitty.lua). After a launch the loader queues this same loadstring
 	-- with the executor's queue_on_teleport so joining a Rivals sub-place (FFA, 1v1, ...) starts
 	-- the script again by itself, with the saved key, no re-injection needed.
