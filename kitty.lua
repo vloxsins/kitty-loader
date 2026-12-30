@@ -26,7 +26,7 @@
 
 local CONFIG = {
 	-- License server base URL, no trailing slash. Must be replaced before selling keys.
-	AUTH_URL = "https://tech-rid-leader-safer.trycloudflare.com",
+	AUTH_URL = "https://bxewbv-ip-1-40-221-169-free.tunnelmole.net",
 	-- "auth" = protected download from the license server (recommended).
 	-- "public" = download scripts from BASE_URL / local files after the key check.
 	SCRIPT_DELIVERY = "auth",
