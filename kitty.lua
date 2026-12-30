@@ -343,21 +343,6 @@ end
 -- ---------------------------------------------------------------------------
 -- License validation
 -- ---------------------------------------------------------------------------
-local function parseAuthResponse(result)
-	if not result.ok then
-		return nil, "NETWORK", "Could not reach the license server (" .. tostring(result.error or "network error") .. "). Check your connection and try again."
-	end
-	local status = tonumber(result.status) or 0
-	local data = jsonDecode(result.body)
-	if type(data) ~= "table" then
-		return nil, "HTTP_" .. tostring(status), "License server error (HTTP " .. tostring(status) .. ")."
-	end
-	if data.ok == true then
-		return data
-	end
-	return nil, tostring(data.error or ("HTTP_" .. tostring(status))), data.message
-end
-
 local function authWithKey(key, gameDef)
 	local base = authConfigured()
 	if not base then
@@ -374,9 +359,11 @@ local function authWithKey(key, gameDef)
 		"placeId=" .. urlEncode(tostring(game.PlaceId or "")),
 	}, "&")
 
-	-- Preferred: the executor's request transport (POST). Its response shape varies by executor,
-	-- so pull the body from any common field and let jsonDecode handle strings and pre-decoded tables.
-	local result = nil
+	-- Preferred: POST through the executor's request transport. Its response shape varies by
+	-- executor, so pull the body from any common key; jsonDecode accepts strings and pre-decoded
+	-- tables alike.
+	local status = 0
+	local data = nil
 	if hasRequestTransport() then
 		local body = jsonEncode({
 			key = key,
@@ -395,25 +382,33 @@ local function authWithKey(key, gameDef)
 			Body = body,
 		})
 		if ok and type(response) == "table" then
-			local status = tonumber(response.StatusCode or response.Status or response.status) or 0
+			status = tonumber(response.StatusCode or response.Status or response.status) or 0
 			local respBody = response.body or response.Body or response.responseBody or response.text or response.data
-			result = { ok = true, status = status, body = respBody }
+			data = jsonDecode(respBody)
 		end
 	end
 
-	-- Parse the POST result. game:HttpGet in most executors exposes a raw string more reliably than
-	-- a request library's body field, so if the POST body did not parse, retry once over GET.
-	local data, code, message = parseAuthResponse(result)
+	-- A few executors only expose the raw response body through game:HttpGet (or leave the request
+	-- library's Body empty). Only fall back to GET when the POST body was not parseable JSON - a
+	-- parsed error payload (ok:false) already carries the real error code and must not be re-fetched.
 	if not data and type(game.HttpGet) == "function" then
 		local ok, getBody = pcall(function()
 			return game:HttpGet(url .. "?" .. query)
 		end)
 		if ok and type(getBody) == "string" and string.match(getBody, "^%s*{") then
-			data, code, message = parseAuthResponse({ ok = true, status = 200, body = getBody })
+			status = 200
+			data = jsonDecode(getBody)
 		end
 	end
+
 	if not data then
-		return nil, code, friendlyError(code, message)
+		if status > 0 then
+			return nil, "HTTP_" .. tostring(status), friendlyError("HTTP_" .. tostring(status), "License server error (HTTP " .. tostring(status) .. ").")
+		end
+		return nil, "NETWORK", friendlyError("NETWORK", "Could not reach the license server. Check your connection and try again.")
+	end
+	if data.ok ~= true then
+		return nil, tostring(data.error or ("HTTP_" .. tostring(status))), data.message
 	end
 	if type(data.token) ~= "string" or #data.token == 0 then
 		return nil, "BAD_RESPONSE", friendlyError("BAD_RESPONSE")
