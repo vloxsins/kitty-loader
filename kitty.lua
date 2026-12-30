@@ -396,8 +396,14 @@ local function authWithKey(key, gameDef)
 		local ok, body = pcall(function()
 			return game:HttpGet(url .. "?" .. query)
 		end)
-		if ok and type(body) == "string" then
+		if ok and type(body) == "string" and string.match(body, "^%s*{") then
+			-- game:HttpGet never raises on a non-2xx or non-JSON response, so a real
+			-- status=200 is only reported once the body actually looks like our JSON.
+			-- Otherwise this is the tunnel/edge's own page (offline, restarting, wrong
+			-- AUTH_URL), and claiming "HTTP 200" for that would be a lie.
 			result = { ok = true, status = 200, body = body }
+		elseif ok then
+			result = { ok = false, error = "the server at AUTH_URL did not return JSON (tunnel may be offline, restarting, or AUTH_URL is wrong)" }
 		else
 			result = { ok = false, error = tostring(body) }
 		end
