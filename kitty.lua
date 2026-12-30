@@ -199,6 +199,11 @@ local function jsonEncode(value)
 end
 
 local function jsonDecode(body)
+	-- Some executors auto-decode application/json responses and hand back a table
+	-- instead of the raw string; treat both the same.
+	if type(body) == "table" then
+		return body
+	end
 	if type(body) ~= "string" or body == "" then
 		return nil
 	end
@@ -361,7 +366,17 @@ local function authWithKey(key, gameDef)
 	local hwid = computeHwid()
 	local executor = identifyExecutor()
 	local url = base .. "/v1/auth"
-	local result
+	local query = table.concat({
+		"key=" .. urlEncode(key),
+		"hwid=" .. urlEncode(hwid),
+		"game=" .. urlEncode(gameDef.key),
+		"executor=" .. urlEncode(executor),
+		"placeId=" .. urlEncode(tostring(game.PlaceId or "")),
+	}, "&")
+
+	-- Preferred: the executor's request transport (POST). Its response shape varies by executor,
+	-- so pull the body from any common field and let jsonDecode handle strings and pre-decoded tables.
+	local result = nil
 	if hasRequestTransport() then
 		local body = jsonEncode({
 			key = key,
@@ -381,34 +396,22 @@ local function authWithKey(key, gameDef)
 		})
 		if ok and type(response) == "table" then
 			local status = tonumber(response.StatusCode or response.Status or response.status) or 0
-			result = { ok = true, status = status, body = response.Body or response.body }
-		else
-			result = { ok = false, error = ok and "invalid response" or tostring(response) }
-		end
-	else
-		local query = table.concat({
-			"key=" .. urlEncode(key),
-			"hwid=" .. urlEncode(hwid),
-			"game=" .. urlEncode(gameDef.key),
-			"executor=" .. urlEncode(executor),
-			"placeId=" .. urlEncode(tostring(game.PlaceId or "")),
-		}, "&")
-		local ok, body = pcall(function()
-			return game:HttpGet(url .. "?" .. query)
-		end)
-		if ok and type(body) == "string" and string.match(body, "^%s*{") then
-			-- game:HttpGet never raises on a non-2xx or non-JSON response, so a real
-			-- status=200 is only reported once the body actually looks like our JSON.
-			-- Otherwise this is the tunnel/edge's own page (offline, restarting, wrong
-			-- AUTH_URL), and claiming "HTTP 200" for that would be a lie.
-			result = { ok = true, status = 200, body = body }
-		elseif ok then
-			result = { ok = false, error = "the server at AUTH_URL did not return JSON (tunnel may be offline, restarting, or AUTH_URL is wrong)" }
-		else
-			result = { ok = false, error = tostring(body) }
+			local respBody = response.body or response.Body or response.responseBody or response.text or response.data
+			result = { ok = true, status = status, body = respBody }
 		end
 	end
+
+	-- Parse the POST result. game:HttpGet in most executors exposes a raw string more reliably than
+	-- a request library's body field, so if the POST body did not parse, retry once over GET.
 	local data, code, message = parseAuthResponse(result)
+	if not data and type(game.HttpGet) == "function" then
+		local ok, getBody = pcall(function()
+			return game:HttpGet(url .. "?" .. query)
+		end)
+		if ok and type(getBody) == "string" and string.match(getBody, "^%s*{") then
+			data, code, message = parseAuthResponse({ ok = true, status = 200, body = getBody })
+		end
+	end
 	if not data then
 		return nil, code, friendlyError(code, message)
 	end
