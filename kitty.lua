@@ -26,7 +26,7 @@
 
 local CONFIG = {
 	-- License server base URL, no trailing slash. Must be replaced before selling keys.
-	AUTH_URL = "https://kteztd-ip-1-40-221-169-free.tunnelmole.net",
+	AUTH_URL = "https://onbx3n-ip-1-40-221-169-free.tunnelmole.net",
 	-- "auth" = protected download from the license server (recommended).
 	-- "public" = download scripts from BASE_URL / local files after the key check.
 	SCRIPT_DELIVERY = "auth",
@@ -763,14 +763,33 @@ end
 -- Script fetching
 -- ---------------------------------------------------------------------------
 local function fetchRemote(url)
-	if type(game.HttpGet) ~= "function" then
-		return nil
+	-- Prefer the executor's request transport (request / http_request / syn.request / http.request).
+	-- Modern executors (e.g. Potassium) expose request() but not a usable game:HttpGet, so a script
+	-- download through game:HttpGet would silently fail right after a successful auth POST.
+	if hasRequestTransport() then
+		local ok, response = pcall(doRequest, {
+			Url = url,
+			Method = "GET",
+			Headers = { ["Accept"] = "text/plain, */*" },
+		})
+		if ok and type(response) == "table" then
+			local body = response.Body or response.body
+			local status = tonumber(response.StatusCode or response.status or response.Status)
+			if type(body) == "string" and #body > 0 and not string.find(body, "404: Not Found", 1, true) then
+				if status == nil or status == 0 or (status >= 200 and status < 300) then
+					return body
+				end
+			end
+		end
+		-- If the transport errored on this URL (or returned nothing), fall through to game:HttpGet.
 	end
-	local ok, body = pcall(function()
-		return game:HttpGet(url)
-	end)
-	if ok and type(body) == "string" and #body > 0 and not string.find(body, "404: Not Found", 1, true) then
-		return body
+	if type(game.HttpGet) == "function" then
+		local ok, body = pcall(function()
+			return game:HttpGet(url)
+		end)
+		if ok and type(body) == "string" and #body > 0 and not string.find(body, "404: Not Found", 1, true) then
+			return body
+		end
 	end
 	return nil
 end
@@ -876,10 +895,12 @@ local function run(selector)
 		print(("[kitty] key verified (%s, expires: %s)"):format(tostring(plan), formatExpiry(keyExpiry)))
 	end
 
+	print(("[kitty] downloading %s ..."):format(gameDef.file))
 	local source, via = getSource(gameDef, license)
 	if not source then
 		error("[Kitty] Could not load " .. gameDef.file .. ". " .. tostring(via or "The script source was unavailable."), 0)
 	end
+	print(("[kitty] %s loaded (%d bytes) via %s"):format(gameDef.file, #source, tostring(via or "unknown")))
 
 	local chunk, compileError = loadstring(source, "=Kitty/" .. gameDef.key)
 	if not chunk then
