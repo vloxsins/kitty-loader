@@ -245,6 +245,33 @@ local function doRequest(options)
 	error("no request transport")
 end
 
+local function rawGet(url)
+	-- GET transports that return the body as a plain string. Potassium exposes httpget/HttpGet
+	-- (and game:HttpGet via its backwards-compatible httpget(game, url) form) rather than a
+	-- request() table, so try each until one returns a non-empty string.
+	if type(httpget) == "function" then
+		local ok, body = pcall(httpget, url)
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+	end
+	if type(HttpGet) == "function" then
+		local ok, body = pcall(HttpGet, url)
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+	end
+	if type(game.HttpGet) == "function" then
+		local ok, body = pcall(function()
+			return game:HttpGet(url)
+		end)
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+	end
+	return nil
+end
+
 local function friendlyError(code, message)
 	local known = {
 		INVALID_KEY = "Invalid key. Check for typos and try again.",
@@ -385,17 +412,23 @@ local function authWithKey(key, gameDef)
 			status = tonumber(response.StatusCode or response.Status or response.status) or 0
 			local respBody = response.body or response.Body or response.responseBody or response.text or response.data
 			data = jsonDecode(respBody)
+			if not data and status >= 200 and status < 300 then
+				print(("[kitty] auth HTTP %d: response body type=%s preview=%s"):format(
+					status,
+					type(respBody),
+					type(respBody) == "string" and string.sub(respBody, 1, 90) or "?"
+				))
+			end
 		end
 	end
 
-	-- A few executors only expose the raw response body through game:HttpGet (or leave the request
-	-- library's Body empty). Only fall back to GET when the POST body was not parseable JSON - a
-	-- parsed error payload (ok:false) already carries the real error code and must not be re-fetched.
-	if not data and type(game.HttpGet) == "function" then
-		local ok, getBody = pcall(function()
-			return game:HttpGet(url .. "?" .. query)
-		end)
-		if ok and type(getBody) == "string" and string.match(getBody, "^%s*{") then
+	-- A few executors (Potassium included) expose the raw response body through a GET helper
+	-- (httpget/HttpGet) rather than the request library's Body field. Only fall back to GET when the
+	-- POST body was not parseable JSON - a parsed error payload (ok:false) already carries the real
+	-- error code and must not be re-fetched.
+	if not data then
+		local getBody = rawGet(url .. "?" .. query)
+		if type(getBody) == "string" and string.match(getBody, "^%s*{") then
 			status = 200
 			data = jsonDecode(getBody)
 		end
@@ -771,23 +804,19 @@ local function fetchRemote(url)
 			Headers = { ["Accept"] = "text/plain, */*" },
 		})
 		if ok and type(response) == "table" then
-			local body = response.Body or response.body
-			local status = tonumber(response.StatusCode or response.status or response.Status)
+			local body = response.body or response.Body or response.responseBody or response.text or response.data
+			local status = tonumber(response.StatusCode or response.Status or response.status)
 			if type(body) == "string" and #body > 0 and not string.find(body, "404: Not Found", 1, true) then
 				if status == nil or status == 0 or (status >= 200 and status < 300) then
 					return body
 				end
 			end
 		end
-		-- If the transport errored on this URL (or returned nothing), fall through to game:HttpGet.
+		-- If the transport errored on this URL (or returned nothing), fall through to the GET helpers.
 	end
-	if type(game.HttpGet) == "function" then
-		local ok, body = pcall(function()
-			return game:HttpGet(url)
-		end)
-		if ok and type(body) == "string" and #body > 0 and not string.find(body, "404: Not Found", 1, true) then
-			return body
-		end
+	local getBody = rawGet(url)
+	if type(getBody) == "string" and #getBody > 0 and not string.find(getBody, "404: Not Found", 1, true) then
+		return getBody
 	end
 	return nil
 end
