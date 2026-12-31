@@ -66,17 +66,6 @@ end
 local taskWait = (type(task) == "table" and type(task.wait) == "function") and task.wait or wait
 local taskDelay = (type(task) == "table" and type(task.delay) == "function") and task.delay or delay
 
-local function isSilent()
-	if CONFIG.SILENT ~= true then
-		return false
-	end
-	local env = getEnv()
-	if env and env.KittySilent == false then
-		return false
-	end
-	return true
-end
-
 -- `places` = root place ids; `universes` = universe ids (game.GameId). Rivals queues you into
 -- sub-places (FFA, 1v1, ...) that have different PlaceIds but share the universe, so matching
 -- on GameId too is what makes the loader detect the game after "Play" teleports you.
@@ -114,6 +103,17 @@ local function getEnv()
 		return env
 	end
 	return nil
+end
+
+local function isSilent()
+	if CONFIG.SILENT ~= true then
+		return false
+	end
+	local env = getEnv()
+	if env and env.KittySilent == false then
+		return false
+	end
+	return true
 end
 
 local function trim(value)
@@ -750,6 +750,18 @@ local function promptForKey(gameDef, initialStatus, prefill)
 			TextSize = 40,
 			TextColor3 = Color3.fromRGB(255, 255, 255),
 		}, band)
+	end
+
+	local logoAsset = keyLogoAsset()
+	if logoAsset then
+		local logoImg = create("ImageLabel", {
+			Name = "Logo",
+			Size = UDim2.new(0, 40, 0, 40),
+			Position = UDim2.new(0, 404, 0, 10),
+			BackgroundTransparency = 1,
+			Image = logoAsset,
+		}, frame)
+		create("UICorner", { CornerRadius = UDim.new(0, 10) }, logoImg)
 	end
 
 	create("TextLabel", {
