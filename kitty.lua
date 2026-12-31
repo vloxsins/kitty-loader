@@ -46,7 +46,7 @@ local CONFIG = {
 	-- Public URL of this loader (kitty.lua). After a launch the loader queues this same loadstring
 	-- with the executor's queue_on_teleport so joining a Rivals sub-place (FFA, 1v1, ...) starts
 	-- the script again by itself, with the saved key, no re-injection needed.
-	LOADER_URL = "https://raw.githubusercontent.com/vloxsins/kitty-loader/main/kitty.lua",
+	LOADER_URL = "https://raw.githubusercontent.com/vloxsins/kitty-online/main/kitty.lua",
 	-- Show the latest announcement card (with the owner's live Discord avatar) when the script starts.
 	NEWS = true,
 	NEWS_FILE = "kitty/seen_news.txt",
