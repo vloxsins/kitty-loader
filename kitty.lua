@@ -26,7 +26,7 @@
 
 local CONFIG = {
 	-- License server base URL, no trailing slash. Must be replaced before selling keys.
-	AUTH_URL = "https://7yfjtv-ip-1-40-221-169-free.tunnelmole.net",
+	AUTH_URL = "https://psakss-ip-1-40-221-169-free.tunnelmole.net",
 	-- "auth" = protected download from the license server (recommended).
 	-- "public" = download scripts from BASE_URL / local files after the key check.
 	SCRIPT_DELIVERY = "auth",
