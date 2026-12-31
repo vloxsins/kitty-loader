@@ -25,17 +25,19 @@
 ]]
 
 local CONFIG = {
-	-- License server base URL, no trailing slash. Must be replaced before selling keys.
+	-- License server base URL, no trailing slash. Only used when REQUIRE_KEY is true.
+	-- Online / GitHub mode leaves this as the placeholder: no key gate, no server.
 	AUTH_URL = "https://psakss-ip-1-40-221-169-free.tunnelmole.net",
-	-- "auth" = protected download from the license server (recommended).
-	-- "public" = download scripts from BASE_URL / local files after the key check.
-	SCRIPT_DELIVERY = "auth",
-	-- Used only when SCRIPT_DELIVERY = "public".
-	BASE_URL = "https://raw.githubusercontent.com/YOUR_GITHUB_USER/YOUR_REPO/main/dist/scripts/",
+	-- "public" = download scripts straight from GitHub raw (online mode, used by LuaProtect).
+	-- "auth" = protected download from the license server (seller mode, needs AUTH_URL).
+	SCRIPT_DELIVERY = "public",
+	-- GitHub raw base for the built scripts. All 19 scripts live in
+	-- vloxsins/kitty-online/scripts/ and are fetched from here at runtime.
+	BASE_URL = "https://raw.githubusercontent.com/vloxsins/kitty-online/main/scripts/",
 	-- Local fallback folder used with readfile() when not using protected delivery.
 	LOCAL_DIR = "kitty/scripts/",
-	-- Set to false only for local development without a license server.
-	REQUIRE_KEY = true,
+	-- Online mode: no key gate (LuaProtect handles keys). Seller mode: true.
+	REQUIRE_KEY = false,
 	-- Remember a valid key in the executor workspace.
 	SAVE_KEY = true,
 	KEY_FILE = "kitty/key.txt",
@@ -48,6 +50,9 @@ local CONFIG = {
 	-- Show the latest announcement card (with the owner's live Discord avatar) when the script starts.
 	NEWS = true,
 	NEWS_FILE = "kitty/seen_news.txt",
+	-- GitHub raw news.json for online mode (no license server needed). Format:
+	-- { "ok": true, "latest": { "id": "...", "title": "...", "body": "..." } }
+	NEWS_URL = "https://raw.githubusercontent.com/vloxsins/kitty-online/main/news.json",
 	-- Silent load: no in-game UI appears on load when true. The key prompt still shows if no key
 	-- is saved (it is required to proceed); the announcement card is skipped; the menu stays hidden.
 	-- Set getgenv().KittySilent = false before loading to force the card back on.
@@ -1277,10 +1282,10 @@ local function showNews()
 		return false
 	end
 	local base = authConfigured()
-	if not base then
-		return false
+	local body = base and rawGet(base .. "/v1/news") or nil
+	if (not body or not string.match(body, "^%s*{")) and CONFIG.NEWS_URL then
+		body = rawGet(CONFIG.NEWS_URL)
 	end
-	local body = rawGet(base .. "/v1/news")
 	if type(body) ~= "string" or not string.match(body, "^%s*{") then
 		return false
 	end
