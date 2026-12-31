@@ -26,7 +26,7 @@
 
 local CONFIG = {
 	-- License server base URL, no trailing slash. Must be replaced before selling keys.
-	AUTH_URL = "https://2qyypv-ip-1-40-221-169-free.tunnelmole.net",
+	AUTH_URL = "https://7yfjtv-ip-1-40-221-169-free.tunnelmole.net",
 	-- "auth" = protected download from the license server (recommended).
 	-- "public" = download scripts from BASE_URL / local files after the key check.
 	SCRIPT_DELIVERY = "auth",
@@ -40,7 +40,7 @@ local CONFIG = {
 	SAVE_KEY = true,
 	KEY_FILE = "kitty/key.txt",
 	-- Shown in the key prompt so buyers know where to get a key.
-	DISCORD_URL = "https://discord.gg/NgNkHWDy7r",
+	DISCORD_URL = "https://discord.gg/YOUR_KITTY_INVITE",
 	-- Public URL of this loader (kitty.lua). After a launch the loader queues this same loadstring
 	-- with the executor's queue_on_teleport so joining a Rivals sub-place (FFA, 1v1, ...) starts
 	-- the script again by itself, with the saved key, no re-injection needed.
